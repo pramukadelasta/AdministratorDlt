@@ -125,5 +125,348 @@ body {
   </div>
 </div>
 
+<!-- DASHBOARD ADMIN -->
+<div id="adminDashboard" style="display:none;">
+
+  <aside class="sidebar">
+    <div class="brand">🏕️ ScoutDelasta</div>
+    <div class="version">ADMIN PANEL V2</div>
+
+    <nav>
+      <button class="nav-item active" onclick="showPage('dashboard',this)">🏠 Dashboard</button>
+      <button class="nav-item" onclick="showPage('packages',this)">📚 Paket Soal</button>
+      <button class="nav-item" onclick="showPage('questions',this)">📝 Bank Soal</button>
+      <button class="nav-item" onclick="showPage('participants',this)">👥 Peserta</button>
+      <button class="nav-item" onclick="showPage('results',this)">📊 Hasil Ujian</button>
+      <button class="nav-item" onclick="showPage('violations',this)">⚠️ Pelanggaran</button>
+    </nav>
+
+    <button class="logout-btn" onclick="logoutAdmin()">Keluar</button>
+  </aside>
+
+  <main class="main-content">
+    <header class="topbar">
+      <div>
+        <h2 id="pageTitle">Dashboard</h2>
+        <p>Selamat datang di panel administrasi.</p>
+      </div>
+      <div class="admin-label">ADMIN</div>
+    </header>
+
+    <section id="page-dashboard" class="page">
+      <h3>Ringkasan Sistem</h3>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span>Total Paket</span>
+          <h2 id="totalPackages">0</h2>
+        </div>
+        <div class="stat-card">
+          <span>Total Soal</span>
+          <h2 id="totalQuestions">0</h2>
+        </div>
+        <div class="stat-card">
+          <span>Total Peserta</span>
+          <h2 id="totalParticipants">0</h2>
+        </div>
+        <div class="stat-card">
+          <span>Hasil Ujian</span>
+          <h2 id="totalResults">0</h2>
+        </div>
+      </div>
+    </section>
+
+    <section id="page-packages" class="page" style="display:none;">
+      <h3>Manajemen Paket Soal</h3>
+      <div id="packageContent">Memuat paket soal...</div>
+    </section>
+
+    <section id="page-questions" class="page" style="display:none;">
+      <h3>Bank Soal</h3>
+      <div id="questionContent">Memuat bank soal...</div>
+    </section>
+
+    <section id="page-participants" class="page" style="display:none;">
+      <h3>Data Peserta</h3>
+      <div id="participantContent">Memuat peserta...</div>
+    </section>
+
+    <section id="page-results" class="page" style="display:none;">
+      <h3>Hasil Ujian</h3>
+      <div id="resultContent">Memuat hasil ujian...</div>
+    </section>
+
+    <section id="page-violations" class="page" style="display:none;">
+      <h3>Riwayat Pelanggaran</h3>
+      <div id="violationContent">Memuat pelanggaran...</div>
+    </section>
+
+  </main>
+</div>
+
+<style>
+.sidebar {
+  width: 250px;
+  background: #0c2038;
+  position: fixed;
+  inset: 0 auto 0 0;
+  padding: 25px 15px;
+  border-right: 1px solid #24405f;
+}
+
+.brand {
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.version {
+  color: #66b5ff;
+  font-size: 11px;
+  margin: 8px 0 30px;
+}
+
+.sidebar nav {
+  display: grid;
+  gap: 9px;
+}
+
+.nav-item {
+  padding: 13px;
+  background: transparent;
+  border: none;
+  border-radius: 9px;
+  color: #b9cbe0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nav-item.active,
+.nav-item:hover {
+  background: #174b7d;
+  color: white;
+}
+
+.logout-btn {
+  position: absolute;
+  bottom: 25px;
+  left: 15px;
+  width: calc(100% - 30px);
+  padding: 13px;
+  background: #762c3c;
+  border: none;
+  border-radius: 9px;
+  color: white;
+}
+
+.main-content {
+  margin-left: 250px;
+  padding: 30px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 35px;
+}
+
+.topbar p {
+  color: #91a9c5;
+  margin-top: 7px;
+  font-size: 13px;
+}
+
+.admin-label {
+  background: #174b7d;
+  padding: 9px 15px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.stat-card {
+  background: #102b49;
+  padding: 22px;
+  border: 1px solid #244666;
+  border-radius: 13px;
+}
+
+.stat-card span {
+  color: #a4bad3;
+  font-size: 13px;
+}
+
+.stat-card h2 {
+  font-size: 30px;
+  margin-top: 12px;
+}
+
+.page h3 {
+  margin-bottom: 20px;
+}
+
+@media(max-width:800px) {
+  .sidebar {
+    width: 100%;
+    height: auto;
+    position: relative;
+  }
+
+  .sidebar nav {
+    grid-template-columns: repeat(2,1fr);
+  }
+
+  .logout-btn {
+    position: static;
+    width: 100%;
+    margin-top: 15px;
+  }
+
+  .main-content {
+    margin-left: 0;
+    padding: 20px;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2,1fr);
+  }
+}
+  </style>
+
+  
+<script>
+
+// KONFIGURASI API SCOUTDELASTA
+const API_URL = "https://script.google.com/macros/s/AKfycbzKauNM-g4gZ9ecnZUq8f0vgtI2ku1LsJFKZapiPFCXzRGaZlx4uEv00axb5hat5vwf/exec";
+
+let adminToken = "";
+
+// FUNGSI KOMUNIKASI API
+async function api(action, data = {}) {
+  const response = await fetch(API_URL, {
+    method: "POST",
+    body: JSON.stringify({
+      action: action,
+      adminToken: adminToken,
+      ...data
+    })
+  });
+
+  return await response.json();
+}
+
+// NAVIGASI DASHBOARD
+function showPage(page, button) {
+  document.querySelectorAll(".page").forEach(item => {
+    item.style.display = "none";
+  });
+
+  document.querySelectorAll(".nav-item").forEach(item => {
+    item.classList.remove("active");
+  });
+
+  const selectedPage = document.getElementById("page-" + page);
+
+  if (selectedPage) {
+    selectedPage.style.display = "block";
+  }
+
+  if (button) {
+    button.classList.add("active");
+  }
+
+  const titles = {
+    dashboard: "Dashboard",
+    packages: "Paket Soal",
+    questions: "Bank Soal",
+    participants: "Peserta",
+    results: "Hasil Ujian",
+    violations: "Pelanggaran"
+  };
+
+  document.getElementById("pageTitle").textContent =
+    titles[page] || "Dashboard";
+}
+
+// LOGIN ADMIN
+document.getElementById("loginForm")
+  .addEventListener("submit", async function(event) {
+
+  event.preventDefault();
+
+  const password = document.getElementById("adminPassword").value;
+  const message = document.getElementById("loginMessage");
+
+  message.textContent = "Memeriksa login...";
+
+  try {
+    const result = await api("adminLogin", {
+      password: password
+    });
+
+    if (!result.success) {
+      message.textContent = result.message || "Login gagal.";
+      return;
+    }
+
+    adminToken = result.adminToken;
+
+    document.querySelector(".login-container").style.display = "none";
+    document.getElementById("adminDashboard").style.display = "block";
+
+    loadDashboard();
+
+  } catch (error) {
+    message.textContent = "Gagal menghubungi server. Periksa koneksi API.";
+    console.error(error);
+  }
+});
+
+// DASHBOARD
+async function loadDashboard() {
+  try {
+    const packages = await api("listAdminPackages");
+    const questions = await api("listAdminQuestions");
+    const participants = await api("listParticipants");
+    const results = await api("listResults");
+
+    document.getElementById("totalPackages").textContent =
+      packages.data?.length ?? packages.packages?.length ?? 0;
+
+    document.getElementById("totalQuestions").textContent =
+      questions.data?.length ?? questions.questions?.length ?? 0;
+
+    document.getElementById("totalParticipants").textContent =
+      participants.data?.length ?? participants.participants?.length ?? 0;
+
+    document.getElementById("totalResults").textContent =
+      results.data?.length ?? results.results?.length ?? 0;
+
+  } catch (error) {
+    console.error("Dashboard:", error);
+  }
+}
+
+// LOGOUT
+function logoutAdmin() {
+  adminToken = "";
+
+  document.getElementById("adminDashboard").style.display = "none";
+  document.querySelector(".login-container").style.display = "flex";
+
+  document.getElementById("adminPassword").value = "";
+  document.getElementById("loginMessage").textContent = "";
+}
+
+</script>
 </body>
+</html>
+
+</body>
+  
   </html>
