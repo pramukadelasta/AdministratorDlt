@@ -175,10 +175,165 @@ body {
       </div>
     </section>
 
-    <section id="page-packages" class="page" style="display:none;">
+    
+<section id="page-packages" class="page" style="display:none;">
+
+  <div class="package-header">
+    <div>
       <h3>Manajemen Paket Soal</h3>
-      <div id="packageContent">Memuat paket soal...</div>
-    </section>
+      <p>Kelola kode, nama, dan durasi setiap paket ujian.</p>
+    </div>
+
+    <button class="add-package-btn" onclick="openPackageForm()">
+      + Tambah Paket
+    </button>
+  </div>
+
+  <div id="packageMessage"></div>
+
+  <div id="packageForm" class="package-form" style="display:none;">
+
+    <h3 id="packageFormTitle">Tambah Paket Baru</h3>
+
+    <label>Kode Paket</label>
+    <input id="packageCode" placeholder="Contoh: PRAMUKA01">
+
+    <label>Nama Paket</label>
+    <input id="packageName" placeholder="Masukkan nama paket">
+
+    <label>Durasi Ujian (Menit)</label>
+    <input id="packageDuration" type="number" min="1" placeholder="Contoh: 60">
+
+    <label>Deskripsi Paket</label>
+    <textarea id="packageDescription" placeholder="Keterangan paket soal"></textarea>
+
+    <div class="form-buttons">
+      <button onclick="savePackage()">Simpan Paket</button>
+      <button class="cancel-btn" onclick="closePackageForm()">Batal</button>
+    </div>
+
+  </div>
+
+  <div id="packageContent">
+    <p>Memuat paket soal...</p>
+  </div>
+
+</section>
+
+<style>
+.package-header {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:15px;
+  flex-wrap:wrap;
+  margin-bottom:22px;
+}
+
+.package-header p {
+  color:#91a9c5;
+  font-size:13px;
+  margin-top:7px;
+}
+
+.add-package-btn,
+.form-buttons button {
+  background:#1685e8;
+  border:0;
+  padding:12px 17px;
+  border-radius:9px;
+  color:white;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+.package-form {
+  background:#102b49;
+  padding:22px;
+  border:1px solid #315577;
+  border-radius:13px;
+  margin-bottom:25px;
+}
+
+.package-form h3 {
+  margin-bottom:20px;
+}
+
+.package-form label {
+  display:block;
+  margin:15px 0 8px;
+  font-size:13px;
+}
+
+.package-form input,
+.package-form textarea {
+  width:100%;
+  padding:13px;
+  border-radius:8px;
+  border:1px solid #345574;
+  background:#071a30;
+  color:white;
+  outline:none;
+}
+
+.package-form textarea {
+  min-height:90px;
+  resize:vertical;
+}
+
+.form-buttons {
+  display:flex;
+  gap:10px;
+  margin-top:20px;
+}
+
+.form-buttons .cancel-btn {
+  background:#52657a;
+}
+
+#packageMessage {
+  margin-bottom:15px;
+  font-size:13px;
+}
+
+.package-card {
+  background:#102b49;
+  border:1px solid #244666;
+  border-radius:12px;
+  padding:18px;
+  margin-bottom:13px;
+}
+
+.package-card h4 {
+  margin-bottom:9px;
+}
+
+.package-card p {
+  color:#a9bdd4;
+  font-size:13px;
+  margin:6px 0;
+}
+
+.package-actions {
+  display:flex;
+  gap:8px;
+  margin-top:15px;
+}
+
+.package-actions button {
+  padding:9px 13px;
+  border:0;
+  border-radius:7px;
+  color:white;
+  background:#176cb2;
+  cursor:pointer;
+}
+
+.package-actions .delete-btn {
+  background:#a53d4c;
+}
+  </style>
+  
 
     <section id="page-questions" class="page" style="display:none;">
       <h3>Bank Soal</h3>
@@ -391,6 +546,9 @@ function showPage(page, button) {
 
   document.getElementById("pageTitle").textContent =
     titles[page] || "Dashboard";
+  if (page === "packages") {
+  loadPackages();
+  }
 }
 
 // LOGIN ADMIN
@@ -464,6 +622,188 @@ function logoutAdmin() {
 }
 
 </script>
+  
+// ==========================================
+// MANAJEMEN PAKET SOAL
+// ==========================================
+
+let packageCache = [];
+let editingPackageCode = null;
+
+// MENCEGAH TEKS HTML BERBAHAYA
+function escapePackageText(value) {
+  return String(value ?? "").replace(/[&<>"']/g, function(char) {
+    return {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[char];
+  });
+}
+
+// MEMBUKA FORM TAMBAH
+function openPackageForm() {
+  editingPackageCode = null;
+
+  document.getElementById("packageFormTitle").textContent =
+    "Tambah Paket Baru";
+
+  document.getElementById("packageCode").value = "";
+  document.getElementById("packageCode").disabled = false;
+  document.getElementById("packageName").value = "";
+  document.getElementById("packageDuration").value = "";
+  document.getElementById("packageDescription").value = "";
+
+  document.getElementById("packageForm").style.display = "block";
+  document.getElementById("packageMessage").textContent = "";
+}
+
+// MENUTUP FORM
+function closePackageForm() {
+  document.getElementById("packageForm").style.display = "none";
+  editingPackageCode = null;
+}
+
+// MEMUAT DAFTAR PAKET
+async function loadPackages() {
+  const content = document.getElementById("packageContent");
+
+  content.innerHTML = "<p>Memuat paket soal...</p>";
+
+  try {
+    const result = await api("listAdminPackages");
+
+    if (!result.success) {
+      throw new Error(result.message || "Gagal memuat paket.");
+    }
+
+    packageCache = Array.isArray(result.data) ? result.data : [];
+
+    if (packageCache.length === 0) {
+      content.innerHTML =
+        "<div class='package-card'><p>Belum ada paket soal. Klik Tambah Paket untuk membuat paket pertama.</p></div>";
+      return;
+    }
+
+    content.innerHTML = packageCache.map(function(pkg, index) {
+      return `
+        <div class="package-card">
+          <h4>${escapePackageText(pkg.PackageName)}</h4>
+
+          <p>Kode: <b>${escapePackageText(pkg.PackageCode)}</b></p>
+
+          <p>Durasi: ${escapePackageText(pkg.DurationMinutes)} menit</p>
+
+          <p>Deskripsi: ${escapePackageText(pkg.Description || "-")}</p>
+
+          <p>Status: ${String(pkg.IsActive) === "false" ? "Nonaktif" : "Aktif"}</p>
+
+          <div class="package-actions">
+            <button onclick="editPackage(${index})">Edit Paket</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+  } catch (error) {
+    content.innerHTML =
+      "<div class='package-card'>Gagal memuat paket: " +
+      escapePackageText(error.message) +
+      "</div>";
+  }
+}
+
+// MEMBUKA FORM EDIT
+function editPackage(index) {
+  const pkg = packageCache[index];
+
+  if (!pkg) {
+    alert("Data paket tidak ditemukan.");
+    return;
+  }
+
+  editingPackageCode = pkg.PackageCode;
+
+  document.getElementById("packageFormTitle").textContent =
+    "Edit Paket Soal";
+
+  document.getElementById("packageCode").value = pkg.PackageCode;
+  document.getElementById("packageCode").disabled = true;
+
+  document.getElementById("packageName").value =
+    pkg.PackageName || "";
+
+  document.getElementById("packageDuration").value =
+    pkg.DurationMinutes || "";
+
+  document.getElementById("packageDescription").value =
+    pkg.Description || "";
+
+  document.getElementById("packageForm").style.display = "block";
+
+  document.getElementById("packageForm").scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+}
+
+// MENYIMPAN PAKET BARU ATAU PERUBAHAN
+async function savePackage() {
+  const code = document.getElementById("packageCode").value
+    .trim().toUpperCase();
+
+  const name = document.getElementById("packageName").value.trim();
+
+  const duration = Number(
+    document.getElementById("packageDuration").value
+  );
+
+  const description =
+    document.getElementById("packageDescription").value.trim();
+
+  const message = document.getElementById("packageMessage");
+
+  if (!code || !name || !Number.isInteger(duration) || duration < 1) {
+    message.textContent =
+      "Kode, nama, dan durasi wajib diisi dengan benar.";
+    return;
+  }
+
+  const isEditing = Boolean(editingPackageCode);
+
+  const action = isEditing ? "updatePackage" : "createPackage";
+
+  const requestData = {
+    packageCode: isEditing ? editingPackageCode : code,
+    packageName: name,
+    durationMinutes: duration,
+    description: description
+  };
+
+  message.textContent = "Menyimpan paket...";
+
+  try {
+    const result = await api(action, requestData);
+
+    if (!result.success) {
+      throw new Error(result.message || "Paket gagal disimpan.");
+    }
+
+    message.textContent = result.message || "Paket berhasil disimpan.";
+
+    closePackageForm();
+    await loadPackages();
+    await loadDashboard();
+
+    alert(result.message || "Paket berhasil disimpan.");
+
+  } catch (error) {
+    message.textContent = error.message;
+  }
+}
+    
 </body>
 </html>
 
